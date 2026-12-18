@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Stash</title>
+<meta name="theme-color" content="#000000">
+<meta name="description" content="Downloader, file manager, player and small media tools. Runs fully on your phone.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- LOCK SCREEN -->
+<div id="lock" class="lock" hidden>
+  <div class="lock-box">
+    <div class="lock-logo" aria-hidden="true">▚</div>
+    <h1 class="lock-title" data-i18n="lock_title">مقفول</h1>
+    <p id="lockMsg" class="lock-msg" data-i18n="lock_enter_pin">اكتب الرقم السري</p>
+    <div id="pinDots" class="pin-dots" aria-hidden="true"></div>
+    <div id="pinPad" class="pin-pad" dir="ltr"></div>
+    <button id="bioBtn" class="btn btn-ghost bio-btn" hidden data-i18n="lock_use_finger">افتح بالبصمة</button>
+    <p id="lockHint" class="lock-hint"></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="app" hidden>
+  <header class="topbar">
+    <div class="topbar-title">
+      <span class="brand">▚</span>
+      <span id="viewTitle">Stash</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="installBtn" class="btn btn-small" hidden data-i18n="install">تثبيت</button>
+      <button id="lockNowBtn" class="icon-btn" title="lock" aria-label="lock">⏻</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- DOWNLOADS -->
+    <section id="view-downloads" class="view">
+      <form id="dlForm" class="card">
+        <label class="lbl" for="dlUrl" data-i18n="dl_url">الرابط</label>
+        <input id="dlUrl" class="input" dir="ltr" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…" required>
+        <div class="row">
+          <div class="grow">
+            <label class="lbl" for="dlName" data-i18n="dl_name">اسم الملف (اختياري)</label>
+            <input id="dlName" class="input" dir="ltr" type="text" autocomplete="off" spellcheck="false">
+          </div>
+          <div class="grow">
+            <label class="lbl" for="dlFolder" data-i18n="dl_folder">مجلد</label>
+            <input id="dlFolder" class="input" dir="auto" type="text" list="folderList" autocomplete="off">
+            <datalist id="folderList"></datalist>
+          </div>
+        </div>
+        <label class="check"><input id="dlParallel" type="checkbox" checked> <span data-i18n="dl_parallel">تحميل على أجزاء بالتوازي (لو السيرفر بيسمح)</span></label>
+        <button class="btn btn-primary btn-block" type="submit" data-i18n="dl_start">نزّل</button>
+        <p class="hint" data-i18n="dl_cors_hint">لو السيرفر مش بيسمح للمتصفح يقرأ الملف، هنعرضلك تحميل عادي من المتصفح نفسه.</p>
+      </form>
+
+      <h2 class="sec-title" data-i18n="dl_active">جاري التحميل</h2>
+      <div id="dlList" class="list"></div>
+      <p id="dlEmpty" class="empty" data-i18n="dl_empty">مفيش تحميلات لسه.</p>
+    </section>
+
+    <!-- FILES -->
+    <section id="view-files" class="view" hidden>
+      <div class="row">
+        <input id="fileSearch" class="input grow" type="search" data-i18n-ph="files_search" placeholder="دوّر على ملف…">
+        <select id="fileSort" class="input select">
+          <option value="date" data-i18n="sort_date">الأحدث</option>
+          <option value="size" data-i18n="sort_size">الأكبر</option>
+          <option value="name" data-i18n="sort_name">الاسم</option>
+        </select>
+      </div>
+      <div id="typeChips" class="chips"></div>
+      <div id="folderChips" class="chips"></div>
+      <div id="fileList" class="list"></div>
+      <p id="fileEmpty" class="empty" data-i18n="files_empty">مفيش ملفات.</p>
+      <div class="storage-line"><span id="storageInfo"></span></div>
+    </section>
+
+    <!-- TOOLS -->
+    <section id="view-tools" class="view" hidden>
+      <div class="card">
+        <h2 class="card-title" data-i18n="tool_audio">فيديو ← صوت</h2>
+        <p class="hint" data-i18n="tool_audio_hint">ياخد الصوت من الفيديو ويحفظه WAV (من غير ضغط) جوه التطبيق.</p>
+        <select id="taSource" class="input select"></select>
+        <button id="taRun" class="btn btn-primary" data-i18n="run">شغّل</button>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" data-i18n="tool_ring">قص نغمة رنين</h2>
+        <p class="hint" data-i18n="tool_ring_hint">اسحب بداية ونهاية المقطع من الموجة، واسمع قبل ما تحفظ.</p>
+        <select id="ringSource" class="input select"></select>
+        <canvas id="wave" class="wave" height="120"></canvas>
+        <div class="row">
+          <div class="grow"><label class="lbl" data-i18n="ring_start">البداية</label><div id="ringStartVal" class="mono">0.0s</div></div>
+          <div class="grow"><label class="lbl" data-i18n="ring_end">النهاية</label><div id="ringEndVal" class="mono">0.0s</div></div>
+          <div class="grow"><label class="lbl" data-i18n="ring_len">المدة</label><div id="ringLenVal" class="mono">0.0s</div></div>
+        </div>
+        <div class="row">
+          <button id="ringPlay" class="btn" data-i18n="play">اسمع</button>
+          <button id="ringSave" class="btn btn-primary" data-i18n="ring_save">احفظ النغمة</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" data-i18n="tool_mp4">فيديو ← MP4</h2>
+        <p class="hint" data-i18n="tool_mp4_hint">بيعيد ترميز الفيديو لـ MP4 بـ ffmpeg (بينزّل حوالي 32 ميجا أول مرة).</p>
+        <p id="ffNote" class="hint warn" hidden data-i18n="tool_mp4_heavy">الملفات الكبيرة ممكن تفشل على الموبايل بسبب الذاكرة. جرّب ملف أصغر من 80 ميجا.</p>
+        <select id="mp4Source" class="input select"></select>
+        <button id="mp4Run" class="btn btn-primary" data-i18n="run">شغّل</button>
+        <div id="mp4Log" class="mono log" hidden></div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" data-i18n="tool_limits">حدود واضحة</h2>
+        <p class="hint" data-i18n="limits_body">مفيش تحميل من يوتيوب أو تيك توك أو إنستجرام أو فيسبوك. دي محتاجة سيرفر، والتطبيق ده بيشتغل على تليفونك بس.</p>
+      </div>
+    </section>
+
+    <!-- BROWSER -->
+    <section id="view-browser" class="view" hidden>
+      <form id="brForm" class="card">
+        <div class="row">
+          <input id="brUrl" class="input grow" dir="ltr" type="text" inputmode="url" placeholder="example.com" autocomplete="off" spellcheck="false">
+          <button class="btn btn-primary" type="submit" data-i18n="go">افتح</button>
+        </div>
+        <div class="row">
+          <button id="brOutside" class="btn btn-ghost grow" type="button" data-i18n="br_outside">افتح برّه التطبيق</button>
+          <button id="brClose" class="btn btn-ghost" type="button" data-i18n="br_close">اقفل</button>
+        </div>
+        <p class="hint" data-i18n="br_hint">مواقع كتير (زي يوتيوب وجوجل وفيسبوك) بترفض تفتح جوه تطبيق تاني. لو الشاشة فضلت فاضية، استخدم «افتح برّه».</p>
+      </form>
+      <div id="brFrameWrap" class="frame-wrap" hidden>
+        <iframe id="brFrame" title="browser" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="view-settings" class="view" hidden>
+      <div class="card">
+        <h2 class="card-title" data-i18n="set_lang">اللغة</h2>
+        <div class="row">
+          <button class="btn seg" data-lang="ar">العربي</button>
+          <button class="btn seg" data-lang="en">English</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card-title" data-i18n="set_theme">الثيم</h2>
+        <div id="themeRow" class="chips"></div>
+      </div>
+      <div class="card">
+        <h2 class="card-title" data-i18n="set_security">القفل</h2>
+        <div class="row">
+          <button id="changePin" class="btn" data-i18n="set_change_pin">تغيير الرقم السري</button>
+          <button id="toggleBio" class="btn" data-i18n="set_finger">البصمة</button>
+        </div>
+        <p id="bioState" class="hint"></p>
+      </div>
+      <div class="card">
+        <h2 class="card-title" data-i18n="set_data">البيانات</h2>
+        <p id="setStorage" class="hint"></p>
+        <div class="row">
+          <button id="clearAll" class="btn btn-danger" data-i18n="set_clear">امسح كل الملفات</button>
+        </div>
+      </div>
+      <div class="card">
+        <h2 class="card-title" data-i18n="set_about">عن التطبيق</h2>
+        <p class="hint" data-i18n="about_body">Stash شغال كله على تليفونك. مفيش تحليلات ولا تتبّع ولا سيرفر بيشوف روابطك. التحميل من المواقع اللي بتمنع القراءة من تطبيق تاني بيتم من المتصفح نفسه.</p>
+        <p class="hint mono" id="verLine"></p>
+      </div>
+    </section>
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab" data-view="downloads" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg><em data-i18n="tab_dl">تحميل</em></button>
+    <button class="tab" data-view="files"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A1.5 1.5 0 014.5 6h4l2 2.5h7A1.5 1.5 0 0119 10v7.5A1.5 1.5 0 0117.5 19h-13A1.5 1.5 0 013 17.5z"/></svg><em data-i18n="tab_files">ملفات</em></button>
+    <button class="tab" data-view="tools"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg><em data-i18n="tab_tools">أدوات</em></button>
+    <button class="tab" data-view="browser"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.4 2.5 14.6 0 17M12 3.5c-2.5 2.4-2.5 14.6 0 17"/></svg><em data-i18n="tab_browser">متصفح</em></button>
+    <button class="tab" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h6M14 17h6M4 12h3M11 12h9"/><circle cx="16" cy="7" r="2"/><circle cx="12" cy="17" r="2"/><circle cx="9" cy="12" r="2"/></svg><em data-i18n="tab_set">إعدادات</em></button>
+  </nav>
+</div>
+
+<!-- PLAYER -->
+<div id="player" class="player" hidden>
+  <div class="player-top">
+    <button id="pBack" class="icon-btn">←</button>
+    <div id="pTitle" class="player-title"></div>
+  </div>
+  <video id="pVideo" playsinline controlslist="nodownload"></video>
+  <audio id="pAudio"></audio>
+  <div class="player-controls" dir="ltr">
+    <button class="btn" id="pBack10">−10s</button>
+    <button class="btn" id="pPlay"><svg viewBox="0 0 24 24" class="picon"><path d="M8 5l11 7-11 7z"/></svg></button>
+    <button class="btn" id="pFwd10">+10s</button>
+    <button class="btn" id="pRepeat"><svg viewBox="0 0 24 24" class="picon"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 014-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg></button>
+    <select id="pSpeed" class="input select small" dir="ltr">
+      <option value="0.5">0.5×</option>
+      <option value="0.75">0.75×</option>
+      <option value="1" selected>1×</option>
+      <option value="1.25">1.25×</option>
+      <option value="1.5">1.5×</option>
+      <option value="2">2×</option>
+    </select>
+  </div>
+  <div class="player-seek">
+    <input id="pSeek" dir="ltr" type="range" min="0" max="1000" value="0" step="1">
+    <div class="mono" id="pTime" dir="ltr">0:00 / 0:00</div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
