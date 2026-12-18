@@ -136,6 +136,7 @@ main{padding:14px 14px 8px;flex:1}
 #pVideo{width:100%;max-height:52vh;background:#000;border-radius:12px}
 #pAudio{width:100%;margin-top:20px}
 .player-controls{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+#pSpeed{flex:0 0 86px}
 .player-controls .btn{flex:1;padding:12px 8px;text-align:center;display:flex;align-items:center;justify-content:center}
 .picon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 #pPlay .picon path{fill:currentColor;stroke:none}

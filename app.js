@@ -833,6 +833,7 @@ const Tools = {
       this.ringStart = 0; this.ringEnd = Math.min(buf.duration, 30);
       this.drawWave();
       this.updateRingLabels();
+      setTimeout(() => this.drawWave(), 120);
     } catch (e) { toast(t('need_audio')); }
   },
   drawWave() {
@@ -855,6 +856,8 @@ const Tools = {
       }
       peaks.push(max);
     }
+    const mx = Math.max(0.02, ...peaks);
+    for (let i = 0; i < peaks.length; i++) peaks[i] = peaks[i] / mx;
     this.peaks = peaks;
     const dur = this.audio.duration;
     const xs = s => (s / dur) * w;
